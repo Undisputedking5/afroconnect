@@ -22,7 +22,7 @@ object GovRepo {
     private val uid get() = Repo.uid
 
     private suspend fun call(name: String, data: Map<String, Any?> = emptyMap()): Any? = try {
-        fn.getHttpsCallable(name).call(data).await().data
+        fn.getHttpsCallable(name).call(data).await().getData()
     } catch (e: FirebaseFunctionsException) {
         throw IllegalStateException(
             when (e.code) {

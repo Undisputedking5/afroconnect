@@ -1,6 +1,6 @@
 # AfroConnect
 
-AfroConnect is an Android marketplace that connects African freelancers with clients, locally and globally.
+AfroConnect is an Android marketplace that connects African freelancers with clients, locally and globally, and **Usawa**, a fair, merit-based recruitment system that matches youth CVs to national and county government jobs.
 It is built with Kotlin, Jetpack Compose (Material 3) and Firebase.
 
 ## Features
@@ -28,6 +28,103 @@ It is built with Kotlin, Jetpack Compose (Material 3) and Firebase.
 - Review proposals, message applicants, and hire with one tap
 - Mark a job completed and leave a 1–5★ review, which updates the freelancer's rating
 - A talent directory with search, availability and sorting, plus a map view
+
+## Usawa: fair government recruitment for youth
+
+Usawa ("equality" in Swahili) lets national and county government offices hire youth on merit.
+Youth register a CV once. Each time an office posts a job, every CV is checked against it, and the
+office shortlists the best-matched candidates, with a reason shown for every score.
+
+**How it works**
+
+1. **Youth register** on the public web form (`web/`, hosted at `https://africonnect-ab9c9.web.app`),
+   or a **registration officer** registers them in the app. Duplicate national ID numbers are refused,
+   and the youth get an SMS confirmation.
+2. An **employer** (an HR officer at a ministry or county department) posts a job with:
+   - **must-haves**: age range, minimum experience, minimum education and required licences or certificates. Anyone who misses one is not ranked.
+   - **weights**: how much skills, experience, education, salary fit and distance count, set with sliders for each job.
+3. **Run matching.** The server ranks every eligible youth. The list is **anonymous**: no name,
+   gender, ID or phone number until the shortlist is confirmed.
+4. **Pick the best N.** The top N are selected for you. If you leave out someone ranked above a person you
+   picked, you must give a reason, and it is written to the job's **audit log**.
+5. **Confirm the shortlist.** Candidates get an SMS, and you see their names and phone numbers.
+6. **Schedule the interview**: date, time, venue and what to bring. Everyone shortlisted gets an SMS.
+7. **Record outcomes** (confirmed, attended, hired, reserve, not selected, no-show, withdrew). Hired and
+   not-selected candidates get an SMS. The job is marked filled when all positions are hired.
+8. **Map and reports:** a map of where eligible youth live, shown as counts per ~5 km area (areas
+   with fewer than 3 people are hidden), plus reports of registrations, shortlists and hires by county,
+   gender, age and education.
+
+**Fairness rules built into the scoring** (`functions/src/scoring.ts`)
+- The same must-haves and weights apply to everyone, and each score is broken down by factor.
+- Asking for a lower salary never earns extra points: anyone within the job's pay range gets full salary points.
+- Ties go to people who have been shortlisted less often, then to a fixed pseudo-random order, so the same data always gives the same ranking.
+- Ranking runs on the server, never on a phone, and is locked once the shortlist is confirmed.
+
+**Roles**
+
+| Role | Can |
+|---|---|
+| Employer | Post jobs, run matching, shortlist, interview, record outcomes for **their own** jobs |
+| Registration officer | Register youth, see their own registrations, map and reports |
+| Administrator | Approve or remove staff, see every job, map and reports |
+
+People sign up in the app as **Government staff**, fill in their department and county, and wait for an
+administrator to approve them. Nobody can give themselves a role.
+
+**Privacy**
+- CVs (`cvs/`) can't be read from the app at all, not even by administrators. Only the Cloud Functions read them.
+- Rankings, shortlists and audit logs are readable only by the job's owner and administrators.
+- National ID numbers are stored with the CV but de-duplicated through a hash (`cvIndex/`).
+
+### Setting up Usawa (one time)
+
+1. **Upgrade Firebase to the Blaze (pay-as-you-go) plan.** Cloud Functions need it. Pilot-scale use costs very little, and you can set a budget alert.
+2. **Deploy the backend, the rules and the web form:**
+   ```bash
+   npm i -g firebase-tools
+   firebase login
+   cd functions && npm install && cd ..
+   firebase deploy --only functions,database,hosting
+   ```
+3. **Create the first administrator.** Register in the app (any role), then in the Firebase console
+   open **Realtime Database** and add `staff/<your uid>` with `role: "ADMIN"` and `name: "<your name>"`.
+   Your uid is shown under **Authentication → Users**. After that you can approve everyone else in the app (**Staff** tab).
+4. **SMS (Africa's Talking).** Create `functions/.env` (it is git-ignored, so never commit it):
+   ```
+   AT_USERNAME=sandbox
+   AT_API_KEY=your_api_key
+   AT_SENDER_ID=
+   ```
+   Use `sandbox` with the sandbox key to test for free, then your live username and key for the pilot.
+   Redeploy functions after changing it. Until it is set, messages are only written to `smsOutbox/`
+   with status `not_sent`, so you can see exactly what would have been sent.
+
+### Usawa data layout
+
+```
+staff/{uid}                       role, department, county (written by admins only)
+staffRequests/{uid}               pending staff sign-ups
+cvs/{cvId}                        youth CVs (Cloud Functions only)
+cvIndex/{idHash}                  national ID → CV, prevents duplicates
+officerRegistrations/{uid}/{cvId} what each officer registered
+govJobs/{jobId}                   job posts: must-haves, weights, status, interview
+matches/{jobId}                   latest anonymous ranking
+shortlists/{jobId}/{cvId}         confirmed shortlist with contact details and outcome
+audit/{jobId}/{id}                every ranking, shortlist, interview and outcome action
+smsOutbox/{id}                    every SMS sent or attempted
+```
+
+### Testing the backend
+
+```bash
+cd functions && npm test          # scoring and validation unit tests
+firebase emulators:exec --only auth,database,functions "node functions/test/integration.mjs"
+```
+
+The integration test runs the whole flow against local emulators with the real security rules: staff
+approval, web and officer registration, duplicates, ranking, the skip-needs-a-reason rule, shortlist,
+interview, outcomes, SMS log, reports and map. It runs on every push (`.github/workflows/functions.yml`).
 
 ## Download the app (Android)
 
