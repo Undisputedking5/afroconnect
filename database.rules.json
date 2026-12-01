@@ -2,21 +2,35 @@
   "rules": {
     "users": {
       ".read": "auth != null",
-      ".indexOn": ["role", "showOnMap"],
+      ".indexOn": [
+        "role",
+        "showOnMap"
+      ],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        "rating": { ".write": "auth != null" },
-        "reviews": { ".write": "auth != null" },
-        "completedJobs": { ".write": "auth != null" }
+        "rating": {
+          ".write": "auth != null"
+        },
+        "reviews": {
+          ".write": "auth != null"
+        },
+        "completedJobs": {
+          ".write": "auth != null"
+        }
       }
     },
     "jobs": {
       ".read": "auth != null",
-      ".indexOn": ["postedBy", "postedAt"],
+      ".indexOn": [
+        "postedBy",
+        "postedAt"
+      ],
       "$jobId": {
         ".write": "auth != null && ((!data.exists() && newData.child('postedBy').val() === auth.uid) || data.child('postedBy').val() === auth.uid)",
         "applicants": {
-          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
         }
       }
     },
@@ -48,7 +62,11 @@
       "$chatId": {
         ".read": "auth != null && $chatId.contains(auth.uid)",
         ".write": "auth != null && $chatId.contains(auth.uid)",
-        "messages": { ".indexOn": ["timestamp"] }
+        "messages": {
+          ".indexOn": [
+            "timestamp"
+          ]
+        }
       }
     },
     "conversations": {
@@ -63,7 +81,9 @@
     "reviews": {
       "$uid": {
         ".read": "auth != null",
-        ".indexOn": ["createdAt"],
+        ".indexOn": [
+          "createdAt"
+        ],
         "$reviewId": {
           ".write": "auth != null && !data.exists() && newData.child('clientId').val() === auth.uid"
         }
@@ -73,11 +93,92 @@
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
-        ".indexOn": ["createdAt"],
+        ".indexOn": [
+          "createdAt"
+        ],
         "$id": {
           ".write": "auth != null && (auth.uid === $uid || (!data.exists() && newData.child('fromUid').val() === auth.uid))"
         }
       }
+    },
+    "staff": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).child('role').val() === 'ADMIN'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('staff').child(auth.uid).child('role').val() === 'ADMIN')",
+        ".write": "auth != null && root.child('staff').child(auth.uid).child('role').val() === 'ADMIN'"
+      }
+    },
+    "staffRequests": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).child('role').val() === 'ADMIN'",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('staff').child(auth.uid).child('role').val() === 'ADMIN')",
+        ".write": "auth != null && (auth.uid === $uid || root.child('staff').child(auth.uid).child('role').val() === 'ADMIN')"
+      }
+    },
+    "officerRegistrations": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('staff').child(auth.uid).child('role').val() === 'ADMIN')",
+        ".indexOn": [
+          "createdAt"
+        ]
+      }
+    },
+    "govJobs": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).exists()",
+      ".indexOn": [
+        "postedBy",
+        "postedAt",
+        "status"
+      ],
+      "$jobId": {
+        ".write": "auth != null && ((root.child('staff').child(auth.uid).child('role').val() === 'ADMIN') || (!data.exists() && root.child('staff').child(auth.uid).child('role').val() === 'EMPLOYER' && newData.child('postedBy').val() === auth.uid && newData.child('status').val() === 'open') || (data.exists() && newData.exists() && data.child('postedBy').val() === auth.uid && newData.child('postedBy').val() === auth.uid && (newData.child('status').val() === 'closed' || (data.child('status').val() === 'open' && newData.child('status').val() === 'open'))) || (data.exists() && !newData.exists() && data.child('postedBy').val() === auth.uid && data.child('status').val() === 'open'))",
+        ".validate": "newData.hasChildren(['title','postedBy','status'])",
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 120"
+        },
+        "positions": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
+        },
+        "ranking": {
+          ".validate": "false"
+        },
+        "interview": {
+          ".validate": "false"
+        },
+        "hiredCount": {
+          ".validate": "false"
+        },
+        "shortlistedCount": {
+          ".validate": "false"
+        },
+        "shortlistedAt": {
+          ".validate": "false"
+        }
+      }
+    },
+    "matches": {
+      "$jobId": {
+        ".read": "auth != null && (root.child('staff').child(auth.uid).child('role').val() === 'ADMIN' || root.child('govJobs').child($jobId).child('postedBy').val() === auth.uid)"
+      }
+    },
+    "shortlists": {
+      "$jobId": {
+        ".read": "auth != null && (root.child('staff').child(auth.uid).child('role').val() === 'ADMIN' || root.child('govJobs').child($jobId).child('postedBy').val() === auth.uid)"
+      }
+    },
+    "audit": {
+      "$jobId": {
+        ".read": "auth != null && (root.child('staff').child(auth.uid).child('role').val() === 'ADMIN' || root.child('govJobs').child($jobId).child('postedBy').val() === auth.uid)",
+        ".indexOn": [
+          "at"
+        ]
+      }
+    },
+    "smsOutbox": {
+      ".read": "auth != null && root.child('staff').child(auth.uid).child('role').val() === 'ADMIN'",
+      ".indexOn": [
+        "createdAt"
+      ]
     }
   }
 }
