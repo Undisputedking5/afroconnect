@@ -1,0 +1,6 @@
+14:43:14.719 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO akka.event.slf4j.Slf4jLogger - Slf4jLogger started
+14:43:14.875 [main] INFO com.firebase.server.forge.App$ - Listening at 0.0.0.0:9000
+14:43:16.463 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO com.firebase.core.namespace.NamespaceActor - fake-server successfully activated FBKV (SurveyIdle(0)) wait: 247ms, init: 0ms
+14:43:16.687 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO com.firebase.core.namespace.NamespaceActor - africonnect-ab9c9-default-rtdb successfully activated FBKV (SurveyIdle(0)) wait: 9ms, init: 0ms
+14:43:16.973 [NamespaceSystem-akka.actor.default-dispatcher-6] INFO com.firebase.core.namespace.NamespaceActor - africonnect-ab9c9 successfully activated FBKV (SurveyIdle(0)) wait: 2ms, init: 0ms
+14:43:17.375 [NamespaceSystem-blocking-namespace-operation-dispatcher-7] INFO com.firebase.core.namespace.StateManager - Namespace africonnect-ab9c9-default-rtdb status Active to Active
