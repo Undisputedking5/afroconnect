@@ -168,6 +168,10 @@ export const rankCandidates = onCall({ memory: "512MiB", timeoutSeconds: 120 }, 
     throw new HttpsError("failed-precondition", "The shortlist is already confirmed, so the ranking is locked.");
   }
   const result = rank(await allCvs(), toCriteria(job), jobId, now());
+  // Database keys can't contain . $ # [ ] /, and failure reasons can include certificate names.
+  result.failedCounts = Object.fromEntries(
+    Object.entries(result.failedCounts).map(([k, v]) => [k.replace(/[.$#[\]/]/g, " ").slice(0, 120), v])
+  );
   await db().ref(`matches/${jobId}`).set({ ...result, rankedAt: TS, rankedBy: staff.uid });
   await db().ref(`govJobs/${jobId}/ranking`).set({ rankedAt: TS, total: result.total, eligible: result.eligible });
   await audit(jobId, staff, "ranked", { total: result.total, eligible: result.eligible, weights: job.weights || {} });

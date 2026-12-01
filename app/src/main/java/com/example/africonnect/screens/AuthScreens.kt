@@ -48,7 +48,7 @@ private data class Slide(val image: Int, val title: String, val highlight: Strin
 private val slides = listOf(
     Slide(R.drawable.slide1, "Hire Africa's ", "best talent", "Find verified designers, developers and creatives across the continent — remote or right around the corner."),
     Slide(R.drawable.slide2, "Find your next ", "big opportunity", "Browse jobs, send proposals and get hired by clients who value your skills."),
-    Slide(R.drawable.slide3, "Work together, ", "seamlessly", "Chat in real time, share files, and build your reputation with reviews."),
+    Slide(R.drawable.slide3, "Fair government jobs, ", "for every youth", "Usawa matches youth CVs to national and county government jobs on merit, and shows the reasons for every shortlist."),
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -195,6 +195,8 @@ fun RegisterScreen(onLogin: () -> Unit, onSuccess: () -> Unit, vm: AuthViewModel
                 RoleOption("Find work", "I'm a freelancer", Icons.Outlined.Laptop, role == Roles.FREELANCER, Modifier.weight(1f)) { role = Roles.FREELANCER }
                 RoleOption("Hire talent", "I'm a client", Icons.Outlined.BusinessCenter, role == Roles.CLIENT, Modifier.weight(1f)) { role = Roles.CLIENT }
             }
+            Spacer(Modifier.height(12.dp))
+            RoleOption("Government staff", "Recruit youth for national or county government (needs approval)", Icons.Outlined.AccountBalance, role == Roles.STAFF, Modifier.fillMaxWidth()) { role = Roles.STAFF }
             Spacer(Modifier.height(20.dp))
             ErrorBanner((state as? AuthState.Error)?.message)
             Spacer(Modifier.height(8.dp))
@@ -257,6 +259,8 @@ fun FinishSetupScreen(onRole: (String) -> Unit, onLogout: () -> Unit) {
                 RoleOption("Find work", "I'm a freelancer", Icons.Outlined.Laptop, role == Roles.FREELANCER, Modifier.weight(1f)) { role = Roles.FREELANCER }
                 RoleOption("Hire talent", "I'm a client", Icons.Outlined.BusinessCenter, role == Roles.CLIENT, Modifier.weight(1f)) { role = Roles.CLIENT }
             }
+            Spacer(Modifier.height(12.dp))
+            RoleOption("Government staff", "Recruit youth for national or county government (needs approval)", Icons.Outlined.AccountBalance, role == Roles.STAFF, Modifier.fillMaxWidth()) { role = Roles.STAFF }
             Spacer(Modifier.height(24.dp))
             PrimaryButton("Continue", { saving = true; onRole(role) }, loading = saving)
             Spacer(Modifier.height(8.dp))

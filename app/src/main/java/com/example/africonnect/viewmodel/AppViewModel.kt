@@ -2,6 +2,7 @@ package com.example.africonnect.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.africonnect.data.GovRepo
 import com.example.africonnect.data.Repo
 import com.example.africonnect.model.*
 import com.google.firebase.auth.FirebaseAuth
@@ -108,6 +109,26 @@ class AppViewModel : ViewModel() {
         }
     }
 
+    // ── Government recruitment (Usawa) ───────────────────────────────────────
+    /** Loading until we know; then whether this account has an approved staff role. */
+    val staffState: StateFlow<StaffState> = session.flatMapLatest { id ->
+        if (id.isBlank()) flowOf(StaffState.Loading)
+        else GovRepo.observeMyStaff(id)
+            .map { s -> if (s == null || s.role !in StaffRoles.all) StaffState.None else StaffState.Ready(s) }
+            .onStart { emit(StaffState.Loading) }
+            .catch { emit(StaffState.None) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, StaffState.Loading)
+
+    val staff: StateFlow<StaffRecord?> = staffState.map { (it as? StaffState.Ready)?.staff }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val staffRequest: StateFlow<StaffRequest?> = perUser(null) { GovRepo.observeMyStaffRequest(it) }
+
+    /** Government jobs, readable by approved staff only (empty for everyone else). */
+    val govJobs: StateFlow<List<GovJob>> = staff.flatMapLatest { s ->
+        if (s == null) flowOf(emptyList()) else GovRepo.observeGovJobs().catch { emit(emptyList()) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     fun toggleSaved(jobId: String) = Repo.toggleSaved(jobId, jobId in savedIds.value)
 
     /** Creates the profile record for an account that has none (e.g. made before profiles existed). */
@@ -130,6 +151,12 @@ class AppViewModel : ViewModel() {
         Repo.goOffline()
         FirebaseAuth.getInstance().signOut()
     }
+}
+
+sealed interface StaffState {
+    data object Loading : StaffState
+    data object None : StaffState
+    data class Ready(val staff: StaffRecord) : StaffState
 }
 
 sealed interface ProfileState {

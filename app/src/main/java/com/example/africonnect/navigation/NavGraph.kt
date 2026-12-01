@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.Alignment
 import com.example.africonnect.viewmodel.ProfileState
+import com.example.africonnect.viewmodel.StaffState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -44,12 +45,17 @@ object Routes {
     const val SAVED = "saved"
     const val APPLICATIONS = "applications"
     const val MAP = "map"
+    const val GOV_JOB = "gov_job/{id}"
+    const val GOV_POST = "gov_post?edit={edit}"
+    const val REGISTER_YOUTH = "register_youth"
 
     fun job(id: String) = "job/$id"
     fun postJob(editId: String = "") = "post_job?edit=$editId"
     fun proposals(id: String) = "proposals/$id"
     fun profile(uid: String) = "profile/$uid"
     fun chat(uid: String) = "chat/$uid"
+    fun govJob(id: String) = "gov_job/$id"
+    fun govPost(editId: String = "") = "gov_post?edit=$editId"
 }
 
 /** Navigation actions handed to screens so they don't depend on NavController directly. */
@@ -66,6 +72,9 @@ class Nav(private val nav: NavHostController) {
     fun saved() = nav.navigate(Routes.SAVED)
     fun applications() = nav.navigate(Routes.APPLICATIONS)
     fun map() = nav.navigate(Routes.MAP)
+    fun govJob(id: String) = nav.navigate(Routes.govJob(id)) { launchSingleTop = true }
+    fun govPost(editId: String = "") = nav.navigate(Routes.govPost(editId))
+    fun registerYouth() = nav.navigate(Routes.REGISTER_YOUTH)
     fun register() = nav.navigate(Routes.REGISTER)
     fun login() = nav.navigate(Routes.LOGIN) { popUpTo(Routes.REGISTER) { inclusive = true } }
     fun toMain() = nav.navigate(Routes.MAIN) { popUpTo(0) { inclusive = true } }
@@ -132,6 +141,14 @@ fun NavGraph(navController: NavHostController, app: AppViewModel) {
         composable(Routes.SAVED) { SavedJobsScreen(app, nav) }
         composable(Routes.APPLICATIONS) { ApplicationsScreen(app, nav) }
         composable(Routes.MAP) { MapScreen(app, nav, showBack = true) }
+        composable(Routes.GOV_JOB, listOf(navArgument("id") { type = NavType.StringType })) {
+            GovJobDetailScreen(it.arguments?.getString("id").orEmpty(), app, nav)
+        }
+        composable(
+            Routes.GOV_POST,
+            listOf(navArgument("edit") { type = NavType.StringType; defaultValue = "" })
+        ) { PostGovJobScreen(it.arguments?.getString("edit").orEmpty(), app, nav) }
+        composable(Routes.REGISTER_YOUTH) { RegisterYouthScreen(app, nav) }
     }
 }
 
@@ -146,6 +163,12 @@ private fun MainShell(app: AppViewModel, nav: Nav) {
         ProfileState.Loading -> { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingBox() }; return }
         ProfileState.Missing -> { FinishSetupScreen(onRole = app::createProfile, onLogout = app::logout); return }
         is ProfileState.Error -> { ProfileErrorScreen(st.message, onRetry = app::retry, onLogout = app::logout); return }
+    }
+    // Government staff get their own workspace once an admin has approved them.
+    when (val ss = app.staffState.collectAsState().value) {
+        StaffState.Loading -> { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingBox() }; return }
+        is StaffState.Ready -> { GovShell(ss.staff, user, app, nav); return }
+        StaffState.None -> if (user.isStaff) { StaffPendingScreen(user, app); return }
     }
     val tabs = if (user.isClient) listOf(
         Tab("Home", Icons.Outlined.Dashboard, Icons.Filled.Dashboard),

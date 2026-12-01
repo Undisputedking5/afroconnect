@@ -5,6 +5,8 @@ import com.google.firebase.database.DataSnapshot
 object Roles {
     const val CLIENT = "CLIENT"
     const val FREELANCER = "FREELANCER"
+    /** Government staff; what they can do comes from staff/{uid}, granted by an admin. */
+    const val STAFF = "STAFF"
 }
 
 object JobStatus {
@@ -51,6 +53,7 @@ data class UserProfile(
     val lastSeen: Long = 0L,
 ) {
     val isClient get() = role == Roles.CLIENT
+    val isStaff get() = role == Roles.STAFF
     val displayName get() = name.ifBlank { email.substringBefore("@").ifBlank { "AfroConnect user" } }
     val hasLocation get() = latitude != 0.0 || longitude != 0.0
 

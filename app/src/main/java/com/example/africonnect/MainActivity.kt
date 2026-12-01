@@ -40,6 +40,8 @@ class MainActivity : ComponentActivity() {
                 useEmulator("10.0.2.2", 9000)
             }
             com.google.firebase.storage.FirebaseStorage.getInstance().useEmulator("10.0.2.2", 9199)
+            com.example.africonnect.data.GovRepo.functions =
+                com.google.firebase.functions.FirebaseFunctions.getInstance().apply { useEmulator("10.0.2.2", 5001) }
         } else if (!BuildConfig.USE_FIREBASE_EMULATOR) {
             runCatching { FirebaseDatabase.getInstance().setPersistenceEnabled(true) }
             Repo.database = FirebaseDatabase.getInstance()

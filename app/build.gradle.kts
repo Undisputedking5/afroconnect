@@ -98,6 +98,7 @@ dependencies {
     implementation("com.google.firebase:firebase-database-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-storage-ktx")
+    implementation("com.google.firebase:firebase-functions-ktx")
     // REMOVED: firebase-inappmessaging-ktx — you don't use it
 
     // Location + OpenStreetMap (no API key required)
