@@ -6,19 +6,51 @@ plugins {
 
 android {
     namespace = "com.example.africonnect"
-    compileSdk = 36  // changed from 36 — SDK 36 is not stable yet
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.africonnect"
+        applicationId = "com.example.africonnect" // must match google-services.json
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1) + 1
+        versionName = "2.0.${System.getenv("VERSION_CODE") ?: "0"}"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // CI end-to-end tests point the app at local Firebase emulators.
+        val useEmulator = (project.findProperty("useFirebaseEmulator") as String?) == "true"
+        buildConfigField("boolean", "USE_FIREBASE_EMULATOR", useEmulator.toString())
+        manifestPlaceholders["cleartext"] = useEmulator.toString()
+    }
+
+    signingConfigs {
+        // Shared key committed to the repo so every CI build can be installed
+        // over the previous one. Replace with your own key (see README) before
+        // publishing on the Play Store.
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+        create("release") {
+            val releaseStore = rootProject.file("keystore/release.keystore")
+            if (releaseStore.exists() && System.getenv("KEYSTORE_PASSWORD") != null) {
+                storeFile = releaseStore
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            } else {
+                storeFile = rootProject.file("keystore/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -32,6 +64,14 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+}
+
+// The Database emulator can't validate App Check tokens, so CI emulator builds drop App Check.
+if ((project.findProperty("useFirebaseEmulator") as String?) == "true") {
+    configurations.configureEach {
+        exclude(group = "com.google.firebase", module = "firebase-appcheck")
     }
 }
 
@@ -51,16 +91,19 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
 
     // Firebase — BOM manages ALL versions, never add versions manually
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-database-ktx")
     implementation("com.google.firebase:firebase-auth-ktx")
     implementation("com.google.firebase:firebase-storage-ktx")
+    implementation("com.google.firebase:firebase-functions-ktx")
     // REMOVED: firebase-inappmessaging-ktx — you don't use it
 
-    // Google Sign-In
-    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    // Location + OpenStreetMap (no API key required)
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
