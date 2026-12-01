@@ -7,7 +7,7 @@
  * Without a username and key the message is not sent; it is only written to
  * smsOutbox with status "not_sent", so the pilot still works end to end.
  */
-import * as admin from "firebase-admin";
+import { getDatabase, ServerValue } from "firebase-admin/database";
 
 /** Kenyan numbers: 07XXXXXXXX, 01XXXXXXXX, 7XXXXXXXX, 2547…, +2547… → +2547XXXXXXXX. */
 export function normalizePhone(raw: string): string | null {
@@ -24,10 +24,10 @@ export async function sendSms(to: string[], message: string, context: Record<str
   if (recipients.length === 0) return;
   const username = process.env.AT_USERNAME || "";
   const apiKey = process.env.AT_API_KEY || "";
-  const log = admin.database().ref("smsOutbox").push();
+  const log = getDatabase().ref("smsOutbox").push();
   const entry: Record<string, unknown> = {
     to: recipients, message, ...context,
-    createdAt: admin.database.ServerValue.TIMESTAMP,
+    createdAt: ServerValue.TIMESTAMP,
   };
 
   if (!username || !apiKey) {

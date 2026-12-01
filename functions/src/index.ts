@@ -17,7 +17,8 @@
  *   audit/{jobId}/{id}              every action on a job
  *   smsOutbox/{id}                  every SMS sent or attempted
  */
-import * as admin from "firebase-admin";
+import { initializeApp } from "firebase-admin/app";
+import { getDatabase, ServerValue } from "firebase-admin/database";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { onCall, onRequest, HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { createHash } from "crypto";
@@ -25,12 +26,12 @@ import { Cv, JobCriteria, Weights, evaluate, rank, skipsNeedingReason, ageOn, ag
 import { CleanCv, CvError, idHash, validateCv } from "./cv";
 import { sendSms } from "./sms";
 
-admin.initializeApp();
+initializeApp();
 setGlobalOptions({ maxInstances: 10 });
 
-const db = () => admin.database();
+const db = () => getDatabase();
 const now = () => new Date();
-const TS = admin.database.ServerValue.TIMESTAMP;
+const TS = ServerValue.TIMESTAMP;
 
 type Role = "EMPLOYER" | "OFFICER" | "ADMIN";
 interface Staff { uid: string; role: Role; name: string; department: string; county: string }
@@ -212,7 +213,7 @@ export const confirmShortlist = onCall(async (req) => {
       experienceYears: n(cv.experienceYears), skills: cv.skills || [], certificates: cv.certificates || [],
       rank: c.rank, score: c.score, status: "shortlisted", updatedAt: TS,
     };
-    updates[`cvs/${cvId}/shortlistCount`] = admin.database.ServerValue.increment(1);
+    updates[`cvs/${cvId}/shortlistCount`] = ServerValue.increment(1);
     phones.push(cv.phone);
   }
   updates[`govJobs/${jobId}/status`] = "shortlisted";
