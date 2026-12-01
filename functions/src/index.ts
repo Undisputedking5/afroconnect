@@ -26,7 +26,13 @@ import { Cv, JobCriteria, Weights, evaluate, rank, skipsNeedingReason, ageOn, ag
 import { CleanCv, CvError, idHash, validateCv } from "./cv";
 import { sendSms } from "./sms";
 
-initializeApp();
+// In production Firebase supplies the database URL. The local emulator can't look it up
+// without a login and would pick a different instance from the one the rules protect,
+// so point it at the project's default instance explicitly.
+const emulatorDb = process.env.FUNCTIONS_EMULATOR === "true" ? process.env.FIREBASE_DATABASE_EMULATOR_HOST : undefined;
+initializeApp(emulatorDb
+  ? { databaseURL: `http://${emulatorDb}?ns=${process.env.GCLOUD_PROJECT}-default-rtdb` }
+  : undefined);
 setGlobalOptions({ maxInstances: 10 });
 
 const db = () => getDatabase();
